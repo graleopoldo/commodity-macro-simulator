@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex"><!-- until publication: keeps search engines from listing the page; delete this line when the paper is out -->
+<meta name="description" content="Interactive monetary policy simulator accompanying Gómez-Ramírez &amp; Contreras Carranza (2026), A model for teaching commodity-driven cycles in developing economies.">
+<title>Commodity Shock Policy Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+/* Layout: tabs on top; scenario panel on the left, the economy (decision, table) on the right; charts below; one column on phones. */
+:root {
+  --bg: #eef1f4;          /* cool grey-blue ground, like a policy briefing page */
+  --surface: #ffffff;
+  --ink: #17202b;
+  --muted: #56616e;
+  --line: #d3d9e0;
+  --accent: #1d4e89;      /* central-bank navy */
+  --accent-ink: #ffffff;
+  --focus: #2f6fc0;
+  --ok: #1f7a3d;  --ok-bg: #e7f4ec;
+  --warn: #8a5a00; --warn-bg: #fdf3dc;
+  --err: #b42318; --err-bg: #fdecea;
+  --zlb: #5b3a8c; --zlb-bg: #f1ebfa;
+  --end: #1d4e89; --end-bg: #e8eef7;
+  --row-now: #fff7d6;
+  --chart-ink: #1b1f24; --chart-muted: #4a515a; --chart-grid: #d7dce2; --chart-frame: #9aa3ad;
+  --c-rate: #0000ff; --c-Y: #0000ff; --c-Ye: #ff0000; --c-pi: #0000ff; --c-E: #0000ff;   /* as in the paper's IRF figure: xcolor blue, and red for Ye */
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-data: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161c; --surface: #1a2129; --ink: #e6ebf0; --muted: #a3adb8; --line: #2f3944;
+  --accent: #6fa3e6; --accent-ink: #0d1520; --focus: #8ab8f0;
+  --ok: #6fd391; --ok-bg: #16301f; --warn: #f0c060; --warn-bg: #33280f; --err: #ff8f84; --err-bg: #3a1714;
+  --zlb: #c4a8ef; --zlb-bg: #2a2038; --end: #9cc0ef; --end-bg: #1a2a40; --row-now: #3a3415;
+  --chart-ink: #e6ebf0; --chart-muted: #aab4bf; --chart-grid: #333e4a; --chart-frame: #5a6672;
+  --c-rate: #8ea6ff; --c-Y: #8ea6ff; --c-Ye: #ff7a7a; --c-pi: #8ea6ff; --c-E: #8ea6ff;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #11161c; --surface: #1a2129; --ink: #e6ebf0; --muted: #a3adb8; --line: #2f3944;
+  --accent: #6fa3e6; --accent-ink: #0d1520; --focus: #8ab8f0;
+  --ok: #6fd391; --ok-bg: #16301f; --warn: #f0c060; --warn-bg: #33280f; --err: #ff8f84; --err-bg: #3a1714;
+  --zlb: #c4a8ef; --zlb-bg: #2a2038; --end: #9cc0ef; --end-bg: #1a2a40; --row-now: #3a3415;
+  --chart-ink: #e6ebf0; --chart-muted: #aab4bf; --chart-grid: #333e4a; --chart-frame: #5a6672;
+  --c-rate: #8ea6ff; --c-Y: #8ea6ff; --c-Ye: #ff7a7a; --c-pi: #8ea6ff; --c-E: #8ea6ff;
+  color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-body); }
+[hidden] { display: none !important; }
+.wrap { max-width: 1320px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header.masthead { display: grid; gap: 8px; margin-bottom: 22px; }
+sup, sub { font-size: .72em; line-height: 0; }
+h1 { font: 600 16pt/1.3 var(--font-display); margin: 0; text-wrap: balance; }
+h1 cite { font-style: italic; }
+.lede { margin: 0; color: var(--muted); }
+.lede cite { font-style: italic; }
+.ref { margin: 0; font: 400 15.5px/1.5 var(--font-body); padding-left: 2em; text-indent: -2em; }   /* APA hanging indent */
+.ref cite { font-style: italic; }
+h2 { font: 600 17px/1.3 var(--font-body); margin: 0; }
+.layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 20px; align-items: start; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; min-width: 0; }
+.stack { display: grid; gap: 20px; min-width: 0; }
+.stack.full { margin-top: 20px; }
+
+/* Instructions */
+.instructions { display: grid; gap: 8px; margin-bottom: 20px; }
+.instructions p { margin: 0; }
+.instructions ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+
+/* Tabs */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.tab { font: 600 14.5px/1.3 var(--font-body); padding: 11px 16px; border-radius: var(--radius); cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-align: left; }
+.tab .tab-n { font: 500 12px var(--font-data); color: var(--muted); display: block; margin-bottom: 2px; letter-spacing: .04em; }
+.tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.tab[aria-selected="true"] .tab-n { color: var(--accent-ink); opacity: .85; }
+.tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Scenario panel */
+.panel { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); display: grid; gap: 14px; }
+.panel form { display: grid; gap: 12px; }
+.field { display: grid; gap: 4px; }
+.field label, fieldset legend { font-weight: 500; font-size: 14px; }
+.field .hint { font: 11.5px/1.35 var(--font-data); color: var(--muted); }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; }
+fieldset legend { padding: 0; margin-bottom: 4px; }
+.radios { display: flex; gap: 18px; }
+.radios label { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; cursor: pointer; }
+.radios input:disabled + span { opacity: .45; }
+.note { font-size: 12.5px; color: var(--muted); margin: 0; }
+input[type="text"] { font: 15px var(--font-data); padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px;
+  background: var(--bg); color: var(--ink); width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+input[type="text"]:focus-visible, button:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+input[aria-invalid="true"] { border-color: var(--err); }
+.field-error { color: var(--err); font-size: 13px; margin: 0; }
+.tip { font-size: 13px; color: var(--muted); margin: 0; }
+button { font: 600 14px var(--font-body); border-radius: 7px; padding: 9px 14px; cursor: pointer; border: 1px solid var(--accent); }
+button.primary { background: var(--accent); color: var(--accent-ink); }
+button.ghost { background: transparent; color: var(--accent); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.rules { font-size: 14px; color: var(--muted); display: grid; gap: 6px; background: var(--bg); border-radius: 8px; padding: 12px 14px; }
+.rules p { margin: 0; }
+.rules ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+
+/* Charts */
+.charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.charts.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.charts figure { margin: 0; min-width: 0; }
+.charts svg { display: block; width: 100%; height: auto; }
+
+/* Decision */
+.decision { display: grid; gap: 12px; }
+.decision-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
+.pill { font: 500 12px/1 var(--font-data); padding: 6px 9px; border-radius: 99px; background: var(--end-bg); color: var(--end); white-space: nowrap; }
+.pill.done { background: var(--ok-bg); color: var(--ok); }
+.pill.ended { background: var(--err-bg); color: var(--err); }
+.ask { margin: 0; font-size: 16px; }
+.answer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.answer input { flex: 0 1 220px; }
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 340px; overflow-y: auto; }
+.msg { border-radius: 8px; padding: 10px 12px; border-left: 4px solid; display: grid; gap: 2px; }
+.msg .meta { font: 500 12px var(--font-data); opacity: .85; }
+.msg .text { white-space: pre-line; }
+.msg.right { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+.msg.mistake { background: var(--warn-bg); color: var(--warn); border-color: var(--warn); }
+.msg.error { background: var(--err-bg); color: var(--err); border-color: var(--err); }
+.msg.zlb { background: var(--zlb-bg); color: var(--zlb); border-color: var(--zlb); }
+.msg.ended { background: var(--err-bg); color: var(--err); border-color: var(--err); }
+.msg.complete { background: var(--end-bg); color: var(--end); border-color: var(--end); }
+.msg .text, .msg .meta { color: var(--ink); }
+.msg strong { color: inherit; }
+
+/* Table */
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font: 14px var(--font-data); font-variant-numeric: tabular-nums; }
+th, td { padding: 7px 10px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font: 600 13px var(--font-body); color: var(--muted); text-align: right; vertical-align: bottom; white-space: normal; }
+th:first-child, td:first-child { text-align: center; }
+tr.now td { background: var(--row-now); }
+.downloads { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.downloads .label { font-size: 13px; color: var(--muted); margin-right: 4px; }
+.downloads button { padding: 7px 12px; font-size: 13px; }
+.dl-status { font-size: 13px; color: var(--muted); min-height: 1.2em; margin: 0; }
+.ai-note { margin: 26px 0 0; font-size: 13px; color: var(--muted); }
+.ai-note strong { font-weight: 600; }
+footer { margin-top: 10px; font-size: 13px; color: var(--muted); }
+
+@media (max-width: 1180px) { .charts.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 980px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .panel { position: static; }
+  .charts, .charts.four { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <h1>Interactive simulator accompanying:</h1>
+    <p class="ref">Gómez-Ramírez, L., &amp; Contreras Carranza, C. (2026). <cite>A model for teaching commodity-driven cycles in developing economies</cite> [Unpublished manuscript].</p>
+    <p class="lede">[If the manuscript is accepted, the full APA citation will appear here.]</p>
+  </header>
+
+  <section class="card instructions" aria-labelledby="instr-h">
+    <h2 id="instr-h">Instructions</h2>
+    <p>Choose a tab and set the scenario (an example scenario is already loaded in each tab). Then make the policy decisions period by period.</p>
+    <ul>
+      <li><strong>Tab 1, Interest rate:</strong> the commodity value falls or rises in period 0, and you choose the central bank’s interest rate.</li>
+      <li><strong>Tab 2, Interest rate + complementary policies:</strong> the commodity value falls in period 0. At t = 0, you first choose the central bank’s (sterilized) foreign-currency sales and a cut in the markup, both kept from then on. Then you choose the interest rate period by period.</li>
+    </ul>
+  </section>
+
+  <div class="tabs" role="tablist" aria-label="Simulator tabs">
+    <button type="button" class="tab" role="tab" id="tab-1" aria-selected="true" aria-controls="tabpanel" tabindex="0"><span class="tab-n">TAB 1</span>Interest rate</button>
+    <button type="button" class="tab" role="tab" id="tab-2" aria-selected="false" aria-controls="tabpanel" tabindex="-1"><span class="tab-n">TAB 2</span>Interest rate + complementary policies</button>
+  </div>
+
+  <div id="tabpanel" role="tabpanel" aria-labelledby="tab-1">
+    <div class="layout">
+      <aside class="card panel" aria-labelledby="scenario-h">
+        <h2 id="scenario-h">Scenario</h2>
+        <form id="scenario" novalidate>
+          <fieldset id="dir-set">
+            <legend>In period 0, the commodity value:</legend>
+            <div class="radios">
+              <label><input type="radio" name="dir" value="falls" id="dir-falls" checked><span>falls</span></label>
+              <label><input type="radio" name="dir" value="rises" id="dir-rises"><span>rises</span></label>
+            </div>
+            <p class="note" id="dir-note" hidden>In this tab, the commodity value always falls.</p>
+          </fieldset>
+          <div class="field">
+            <label for="f0">Central bank’s inflation target: π<sup>T</sup></label>
+            <span class="hint">0 &lt; π<sup>T</sup> ≤ 30 · in %, omit the % sign</span>
+            <input type="text" id="f0" inputmode="decimal" autocomplete="off" aria-describedby="e0">
+            <p class="field-error" id="e0" hidden></p>
+          </div>
+          <div class="field">
+            <label for="f1">Phillips curve’s slope: β</label>
+            <span class="hint">0.1 ≤ β ≤ 2</span>
+            <input type="text" id="f1" inputmode="decimal" autocomplete="off" aria-describedby="e1">
+            <p class="field-error" id="e1" hidden></p>
+          </div>
+          <div class="field">
+            <label for="f2">How adaptive inflation expectations are: θ</label>
+            <span class="hint">0 ≤ θ ≤ 1 · 0 = fully anchored to the target, 1 = fully adaptive</span>
+            <input type="text" id="f2" inputmode="decimal" autocomplete="off" aria-describedby="e2">
+            <p class="field-error" id="e2" hidden></p>
+          </div>
+          <div class="field">
+            <label for="f3">Pre-shock MP interest rate: i<sup>MP</sup><sub>−1</sub></label>
+            <span class="hint">0 ≤ i<sup>MP</sup><sub>−1</sub> ≤ 100 · in %, omit the % sign</span>
+            <span class="hint" id="i-note" hidden>The default is higher in this tab (12) so that the example’s rate cuts stay above zero.</span>
+            <input type="text" id="f3" inputmode="decimal" autocomplete="off" aria-describedby="e3">
+            <p class="field-error" id="e3" hidden></p>
+          </div>
+          <div class="field">
+            <label for="f4">Current output in the period of the shock (t = 0): Y<sub>0</sub></label>
+            <span class="hint" id="h4"></span>
+            <input type="text" id="f4" inputmode="decimal" autocomplete="off" aria-describedby="e4">
+            <p class="field-error" id="e4" hidden></p>
+          </div>
+          <div class="field">
+            <label for="f5">Equilibrium output in the period of the shock (t = 0): Y<sub>e,0</sub></label>
+            <span class="hint" id="h5"></span>
+            <input type="text" id="f5" inputmode="decimal" autocomplete="off" aria-describedby="e5">
+            <p class="field-error" id="e5" hidden></p>
+          </div>
+          <p class="tip">Decimals or fractions (e.g., 46/3) are accepted.</p>
+          <button type="submit" class="primary" id="run">Run simulation</button>
+        </form>
+      </aside>
+
+      <main class="stack">
+        <section class="card decision" aria-labelledby="decision-h">
+          <div class="decision-head">
+            <h2 id="decision-h">Your decision</h2>
+            <span class="pill" id="status"></span>
+          </div>
+          <div class="rules" id="rules"></div>
+          <p class="ask" id="ask"></p>
+          <form class="answer" id="answer" novalidate>
+            <input type="text" id="answer-in" inputmode="decimal" autocomplete="off" placeholder="e.g. 7 or 46/3" aria-label="Your answer">
+            <button type="submit" class="primary" id="submit">Submit</button>
+            <button type="button" class="ghost" id="again" hidden>Run again</button>
+          </form>
+          <ol class="log" id="log" aria-live="polite"></ol>
+        </section>
+
+        <section class="card" aria-labelledby="table-h">
+          <div class="decision-head" style="margin-bottom:10px">
+            <h2 id="table-h">Simulation table</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead id="thead"></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="stack full">
+      <section class="card" aria-labelledby="charts-h">
+        <div class="decision-head" style="margin-bottom:10px">
+          <h2 id="charts-h">Simulation charts (impulse responses)</h2>
+        </div>
+        <div class="charts" id="charts"></div>
+      </section>
+      <section class="card" aria-label="Downloads">
+        <div class="downloads">
+          <span class="label">Download the charts:</span>
+          <button type="button" class="ghost" data-dl="pdf">PDF (vector)</button>
+          <button type="button" class="ghost" data-dl="png">PNG</button>
+          <button type="button" class="ghost" data-dl="svg">SVG (vector)</button>
+          <span class="label" style="margin-left:10px">Download the table:</span>
+          <button type="button" class="ghost" data-dl="csv">CSV</button>
+        </div>
+        <p class="dl-status" id="dl-status" aria-live="polite"></p>
+      </section>
+    </div>
+  </div>
+
+  <p class="ai-note"><strong>Declaration on the use of generative AI.</strong> This simulator was programmed and tested with the assistance of Claude (Anthropic). The economic model, the decision rules, the pedagogical design, and all content decisions are the authors’. The author Leopoldo Gómez-Ramírez tested the final version to verify that it works as intended and takes full responsibility for it.</p>
+  <footer>[If the manuscript is accepted, the full APA citation will appear here.]</footer>
+</div>
+
+<script>
+// Helvetica and Helvetica-Bold advance widths (1/1000 em) for ASCII 32-126, from the standard AFM files.
+const HELV_W = [278, 278, 355, 556, 556, 889, 667, 222, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 222, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
+const HELVB_W = [278, 333, 474, 556, 556, 889, 722, 278, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 278, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];
+
+// ===== ENGINE START =====
+// Commodity-shock monetary policy simulation engine.
+// Line-by-line port of commodity_MP_sim_Dec2026.py (engine only; no UI).
+// Keep this block free of DOM code: it is tested directly against the Python version.
+
+const COM = (() => {
+  const T_END = 7;                 // periods -2, -1, 0, 1, ..., 7
+  const PRE = 100.0;               // pre-shock Y, Ye, and E (and the markup index)
+
+  const PI_TARGET_CAP = 30;
+  const BETA_MIN = 0.1, BETA_MAX = 2;
+  const THETA_MIN = 0, THETA_MAX = 1;
+  const I_PRIOR_CAP = 100;
+  const FALL = "falls", RISE = "rises";
+  const SHOCK_MAX = 30;            // fall: 70 <= Y_0, Ye_0 < 100; rise: 100 < Y_0, Ye_0 <= 130
+  const I_DECISION_CAP = 150;
+  const FX_CAP = 30;               // the right $f is 100 - Ye_0 <= 30
+  const M_CAP = 50;                // the right markup cut is at most 45
+  const ANSWER_TOL = 0.005;
+
+  const DY_DI = 1.0;               // a rise of 1 in i_t lowers Y_{t+1} by 1 ...
+  const DYE_DI = 0.5;              // ... and raises Ye_{t+1} by 0.5, because ...
+  const DE_DI = 0.5;               // ... it lowers E_{t+1} by 0.5 (Ye moves one-for-one with E)
+  const DY_DFX = 1.0;              // selling 1 unit of $f lowers Y_0 by 1 ...
+  const DYE_DFX = 1.0;             // ... and raises Ye_0 by 1 (E_0 falls by 1)
+
+  const TAB_RATE = 1, TAB_POLICIES = 2;
+  const INVALID_MSG = "Invalid input. Please enter a number or a ratio like 46/3.";
+
+  const isClose = (a, b, tol = 1e-9) => Math.abs(a - b) <= tol;
+  const snap0 = (x, tol = 1e-9) => (Math.abs(x) <= tol ? 0.0 : x);
+
+  // ---- Parsing: a plain number (5, 4.2, -3.5, .5) or a ratio of two (46/3, -7/2). Never evaluated as code.
+  const NUM = "[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)";
+  const NUM_RE = new RegExp("^\\s*(" + NUM + ")\\s*(?:/\\s*(" + NUM + ")\\s*)?$");
+  const babs = (x) => (x < 0n ? -x : x);
+  const gcd = (a, b) => { a = babs(a); b = babs(b); while (b) { [a, b] = [b, a % b]; } return a; };
+  function decToFrac(s) {               // exact decimal string -> [num, den] (BigInt)
+    let sign = 1n;
+    if (s[0] === "+" || s[0] === "-") { if (s[0] === "-") sign = -1n; s = s.slice(1); }
+    const [ip, fp = ""] = s.split(".");
+    const num = BigInt((ip || "0") + fp) * sign;
+    const den = 10n ** BigInt(fp.length);
+    return [num, den];
+  }
+  // Correctly rounded float of the ratio n/d (BigInt, d > 0), as Python's float(Fraction(n, d)).
+  function ratioToFloat(n, d) {
+    if (n === 0n) return 0;
+    const neg = n < 0n; if (neg) n = -n;
+    const nb = n.toString(2).length, db = d.toString(2).length;
+    let shift = nb - db - 54;            // aim for a quotient with 54 or 55 bits
+    let q, r;
+    if (shift >= 0) { const dd = d << BigInt(shift); q = n / dd; r = n % dd; }
+    else { const nn = n << BigInt(-shift); q = nn / d; r = nn % d; }
+    // q has 54 or 55 bits; keep 53 and round half to even, using the remainder as sticky bit
+    let extra = q.toString(2).length - 53;
+    let qq = q >> BigInt(extra);
+    const rem = q & ((1n << BigInt(extra)) - 1n), half = 1n << BigInt(extra - 1);
+    if (rem > half || (rem === half && (r !== 0n || (qq & 1n) === 1n))) qq += 1n;
+    if (qq.toString(2).length > 53) { qq >>= 1n; extra += 1; }
+    const e = shift + extra;
+    let x = Number(qq) * Math.pow(2, e);
+    if (!Number.isFinite(x) && e > 0) x = Infinity;
+    return neg ? -x : x;
+  }
+  function parseNumberStr(s) {
+    const m = s.length <= 40 ? NUM_RE.exec(s) : null;
+    if (m === null) throw new Error(INVALID_MSG);
+    let [n, d] = decToFrac(m[1]);
+    if (m[2] !== undefined) {
+      const [n2, d2] = decToFrac(m[2]);
+      if (n2 === 0n) throw new Error(INVALID_MSG);   // division by zero
+      n = n * d2; d = d * n2;
+    }
+    if (d < 0n) { n = -n; d = -d; }
+    const g = gcd(n, d) || 1n; n /= g; d /= g;
+    const x = ratioToFloat(n, d);
+    if (!Number.isFinite(x)) throw new Error(INVALID_MSG);
+    return x === 0 ? 0 : x;               // no negative zero
+  }
+
+  // ---- Scenario inputs (same order, rules and messages as the Python version)
+  const INPUT_DEFAULTS = ["2", "1", "0.5", "5", "98", "95"];
+  const I_PRIOR_DEFAULTS = { [TAB_RATE]: "5", [TAB_POLICIES]: "12" };
+  const I_PRIOR_FIELD = 3;
+  const SHOCK_DEFAULTS = { [FALL]: ["98", "95"], [RISE]: ["102", "105"] };
+  const Y0_FIELD = 4, YE0_FIELD = 5;
+
+  function checkShock(x, k, direction) {
+    const [what, sym] = k === Y0_FIELD ? ["current output", "Y₀"] : ["equilibrium output", "Ye₀"];
+    if (direction === FALL) {
+      if (x >= 100) return `In this model, a fall in the commodity value lowers ${what}, so ${sym} must be below 100.`;
+      if (x < 100 - SHOCK_MAX) return `It is unlikely that a fall in the commodity value would reduce ${what} by more than ` +
+        `${SHOCK_MAX}%, so ${sym} must be at least ${100 - SHOCK_MAX}.`;
+    } else {
+      if (x <= 100) return `In this model, a rise in the commodity value raises ${what}, so ${sym} must be above 100.`;
+      if (x > 100 + SHOCK_MAX) return `It is unlikely that a rise in the commodity value would increase ${what} by more than ` +
+        `${SHOCK_MAX}%, so ${sym} cannot exceed ${100 + SHOCK_MAX}.`;
+    }
+    return null;
+  }
+
+  function validateInputs(strs, tab = TAB_RATE, direction = FALL) {
+    const bad = (k, msg) => ({ ok: false, field: k, error: msg });
+    if (tab === TAB_POLICIES) direction = FALL;
+    const vals = [];
+    for (let k = 0; k < strs.length; k++) {
+      let x;
+      try { x = parseNumberStr(strs[k]); } catch (e) { return bad(k, e.message); }
+      if (k === 0) {
+        if (x <= 0) return bad(0, "The central bank's inflation target must be positive.");
+        if (x > PI_TARGET_CAP) return bad(0, `Please enter an inflation target between 0 and ${PI_TARGET_CAP}.`);
+      } else if (k === 1) {
+        if (!(BETA_MIN <= x && x <= BETA_MAX)) return bad(1, `Please enter a Phillips curve slope between ${BETA_MIN} and ${BETA_MAX}.`);
+      } else if (k === 2) {
+        if (!(THETA_MIN <= x && x <= THETA_MAX)) return bad(2, `Please enter a value of θ between ${THETA_MIN} and ${THETA_MAX}.`);
+      } else if (k === 3) {
+        if (x < 0) return bad(3, "The nominal MP interest rate cannot be negative.");
+        if (x > I_PRIOR_CAP) return bad(3, `Please enter a pre-shock MP interest rate between 0 and ${I_PRIOR_CAP}.`);
+      } else if (k === Y0_FIELD || k === YE0_FIELD) {
+        const err = checkShock(x, k, direction);
+        if (err) return bad(k, err);
+      }
+      vals.push(x);
+    }
+    return { ok: true, values: vals };
+  }
+
+  // ---- One run. Phases: "fx" and "m" (tab 2, at t = 0), "i" (interest rate decisions),
+  //      "ended" (cannot be stabilized), "done". Messages: {kind, title, text}, with kind in
+  //      "error" | "right" | "mistake" | "zlb" | "ended" | "complete".
+  class Simulation {
+    constructor(values, tab = TAB_RATE) {
+      const [pi_T, beta, theta, i_prior, Y0, Ye0] = values;
+      this.pi_T = pi_T; this.beta = beta; this.theta = theta;
+      this.tab = tab;
+      this.messages = [];
+      this.mistakes = 0;          // wrong decisions accepted so far
+      this.at_zlb = false;        // true while the rate is stuck at 0 with the ZLB binding
+      this.cur = null;            // right decision for the current period
+      // $f (amount sold every period) and the markup index (level): shown only in tab 2,
+      // where they stay null at t = 0 until chosen
+      this.fx = null;
+      this.mcut = null;           // cut in the markup index
+      this.m_index = null;
+      const [pre_fx, pre_m] = tab === TAB_POLICIES ? [0.0, PRE] : [null, null];
+
+      this.rows = [-2, -1].map(t => Simulation._row(t, i_prior, PRE, PRE, PRE, this.pi_T, pre_fx, pre_m));
+
+      // t = 0: the commodity shock, at the unchanged interest rate
+      this.Y0_shock = Y0; this.Ye0_shock = Ye0;
+      this.E0_shock = PRE + (PRE - Ye0);   // the commodity value moves Ye only through the NER
+      this.t = 0;
+      this.i_prev = i_prior;
+      this.rows.push(Simulation._row(0, null, PRE, PRE, PRE, this.pi_T, this.fx, this.m_index));
+      this._setPeriod0(Y0, Ye0, this.E0_shock);
+
+      if (tab === TAB_POLICIES) {
+        this.fx_right = PRE - Ye0;
+        this.m_right = null;
+        this.phase = "fx";
+      } else {
+        this.phase = "i";
+        this._advance();
+      }
+    }
+
+    // ---- helpers
+    static _row(t, i, E, Y, Ye, pi, fx, m) {
+      return { t, i, E, Y, Ye, gap: Y - Ye, pi, fx, m };
+    }
+    _say(kind, title, text) { this.messages.push({ kind, title, text }); }
+    _piNext(pi_prev, gap) { return (1 - this.theta) * this.pi_T + this.theta * pi_prev + this.beta * gap; }
+    _setPeriod0(Y, Ye, E) {
+      const gap = Y - Ye;
+      const pi = this._piNext(this.pi_T, gap);       // pi_{-1} = pi_T
+      Object.assign(this.rows[2], { E, Y, Ye, gap, pi, fx: this.fx, m: this.m_index });
+      this.Y_t = Y; this.Ye_t = Ye; this.E_t = E; this.pi_t = pi;
+    }
+
+    // ---- user answers: returns the messages produced by this answer
+    submit(text) {
+      const start = this.messages.length;
+      if (!["fx", "m", "i"].includes(this.phase)) return [];
+      let x;
+      try { x = parseNumberStr(String(text)); }
+      catch (e) { this._say("error", "Invalid input", INVALID_MSG); return this.messages.slice(start); }
+      if (this.phase === "fx") this._submitFx(x);
+      else if (this.phase === "m") this._submitM(x);
+      else this._submitI(x);
+      return this.messages.slice(start);
+    }
+
+    _submitFx(x) {
+      if (x < 0) {
+        this._say("error", "Invalid decision", "Here the central bank sells foreign currency, so $ᶠ cannot be negative.");
+        return;
+      }
+      const correct = Math.abs(x - this.fx_right) <= ANSWER_TOL + 1e-12;
+      if (!correct && x > FX_CAP) {
+        this._say("error", "Invalid decision", `Please enter an amount between 0 and ${FX_CAP}.`);
+        return;
+      }
+      if (correct) {
+        // Use the EXACT right value: the NER and Ye return exactly to their pre-shock levels
+        this.fx = this.fx_right;
+        this._setPeriod0(this.Y0_shock - DY_DFX * this.fx, PRE, PRE);
+        if (isClose(this.fx_right, 0.0)) {
+          this._say("right", "Correct decision", "Right! The commodity shock did not move the NER, so no sales are needed.");
+        } else {
+          this._say("right", "Correct decision",
+            "Right! These sales offset the depreciation caused by the fall in the commodity value: " +
+            "the NER stays at its pre-shock level, so equilibrium output does not fall at t=0.\n" +
+            "But now there is no depreciation, and so no boost to net exports, " +
+            "so current output falls by more.");
+        }
+      } else {
+        this.fx = x;
+        this._setPeriod0(this.Y0_shock - DY_DFX * x, this.Ye0_shock + DYE_DFX * x, this.E0_shock - x);
+        this.mistakes += 1;
+        this._say("mistake", "Decision recorded", "Check whether the NER stays at its pre-shock level (100) at t=0.");
+      }
+      this.m_right = Math.max(0.0, ((DY_DI + DYE_DI) * PRE - DYE_DI * this.Y_t) / DY_DI - this.Ye_t);
+      this.phase = "m";
+    }
+
+    _submitM(x) {
+      if (x < 0) {
+        this._say("error", "Invalid decision", "Here the markup is cut, so the cut cannot be negative.");
+        return;
+      }
+      const correct = Math.abs(x - this.m_right) <= ANSWER_TOL + 1e-12;
+      if (!correct && x > M_CAP) {
+        this._say("error", "Invalid decision", `Please enter a cut between 0 and ${M_CAP}.`);
+        return;
+      }
+      this.mcut = correct ? this.m_right : x;
+      this.m_index = PRE - this.mcut;
+      this._setPeriod0(this.Y_t, this.Ye_t + this.mcut, this.E_t);
+      if (correct && isClose(this.m_right, 0.0)) {
+        this._say("right", "Correct decision",
+          "Right! No cut in the markup is needed: output in the new medium-run equilibrium " +
+          "will not fall below its pre-shock level (100).");
+      } else if (correct) {
+        this._say("right", "Correct decision",
+          "Right! With this cut in the markup, output and equilibrium output will be back at " +
+          "their pre-shock level (100) in the new medium-run equilibrium.");
+      } else {
+        this.mistakes += 1;
+        this._say("mistake", "Decision recorded",
+          "Check whether output returns to its pre-shock level (100) in the new medium-run equilibrium.");
+      }
+      this._advance();
+    }
+
+    _submitI(iMP) {
+      // Negative rates are never accepted (with or without a binding ZLB)
+      if (iMP < 0) { this._say("error", "Zero lower bound", "Recall that 0 ≤ i"); return; }
+      const c = this.cur;
+      // Right if within ANSWER_TOL of the right rate (0 if the ZLB binds); then the exact value is used
+      const correct = Math.abs(iMP - c.i_needed) <= ANSWER_TOL + 1e-12;
+      let Y_next, Ye_next;
+      if (correct) {
+        iMP = c.i_needed;
+        Y_next = c.Y_needed; Ye_next = c.Ye_needed;
+      } else {
+        const delta_i = iMP - this.i_prev;
+        Y_next = snap0(this.Y_t - DY_DI * delta_i);
+        Ye_next = snap0(this.Ye_t + DYE_DI * delta_i);
+      }
+      if (!correct && iMP > I_DECISION_CAP) {
+        // Cap on MP decisions (correct answers are exempt so the user is never stuck)
+        this._say("error", "Invalid decision", `Please enter a rate between 0 and ${I_DECISION_CAP}.`);
+        return;
+      }
+      if (!correct && (Y_next < 0 || Ye_next < 0)) {
+        // Only what breaks the model is rejected. Large but meaningful mistakes are accepted.
+        this._say("error", "Invalid decision",
+          "That interest rate would push output below zero, which has no meaning in this model.\n" +
+          "Please enter a different rate.");
+        return;
+      }
+      if (!this._process(iMP, Y_next, Ye_next, correct, false)) this._advance();
+    }
+
+    // ---- periods: feasibility check and automatic ZLB periods, until a decision is needed or the run ends
+    _advance() {
+      while (this.t < T_END) {
+        const gap_t = this.Y_t - this.Ye_t;
+        const gap_target = this.theta * (this.pi_T - this.pi_t) / this.beta;
+        const i_right = this.i_prev + (gap_t - gap_target) / (DY_DI + DYE_DI);
+        const zlb = i_right < 0;          // the rate that would restore the target is negative
+        const i_needed = zlb ? 0.0 : i_right;
+        const Y_needed = snap0(this.Y_t - DY_DI * (i_needed - this.i_prev));
+        const Ye_needed = snap0(this.Ye_t + DYE_DI * (i_needed - this.i_prev));
+
+        let reason = null;
+        if (i_needed > I_DECISION_CAP) reason = `an interest rate above ${I_DECISION_CAP}`;
+        else if (Y_needed < 0) reason = "output below zero";
+        else if (Ye_needed < 0) reason = zlb
+          ? "cutting the interest rate to zero, which would push equilibrium output below zero"
+          : "equilibrium output below zero";
+        if (reason !== null) {
+          const lead = this.mistakes > 0
+            ? "Your earlier decisions have moved inflation so far from the target"
+            : "Inflation is now so far from the target";
+          this._say("ended", "Simulation ended",
+            `${lead} that it can no longer be brought back in a single period: ` +
+            `doing so would require ${reason}.\nThe simulation ends here. Please try again.`);
+          this.phase = "ended";
+          return;
+        }
+
+        this.cur = { gap_t, zlb, i_needed, Y_needed, Ye_needed };
+        // Rate already at 0 and the ZLB still binds: this period is filled automatically
+        if (this.at_zlb && zlb && isClose(this.i_prev, 0.0)) {
+          if (this._process(0.0, Y_needed, Ye_needed, true, true)) return;
+          continue;
+        }
+        this.phase = "i";
+        return;
+      }
+      this._finish();
+    }
+
+    // Records period t's decision and period t+1. Returns true if the run has finished.
+    _process(iMP, Y_next, Ye_next, correct, auto_zlb) {
+      const t = this.t, c = this.cur;
+      const gap_next = Y_next - Ye_next;
+      const pi_next = this._piNext(this.pi_t, gap_next);
+      const E_next = this.E_t - DE_DI * (iMP - this.i_prev);
+
+      // Already at the MRE at t: the run stops once the user also keeps the rate unchanged
+      const at_mre_now = isClose(this.pi_t, this.pi_T) && isClose(c.gap_t, 0.0);
+      const stop_here = correct && at_mre_now && !c.zlb;
+
+      if (auto_zlb) { /* no message: the rate simply stays at its lower bound */ }
+      else if (c.zlb && correct) {
+        this._say("zlb", "Zero lower bound",
+          "Right — but only in the sense that this is as low as the rate can go (0 ≤ i).\n" +
+          "But even at zero, the interest rate cannot stimulate the economy enough to bring " +
+          "inflation back to the target next period. If the zero lower bound keeps binding, " +
+          "standard interest-rate-based monetary policy alone cannot stabilize the economy.");
+      } else if (stop_here) {
+        this._say("right", "Correct decision",
+          "Right! The economy is fully back at its medium-run equilibrium:\n" +
+          "inflation is at the target and the output gap is zero.\n" +
+          "In the absence of new shocks, it will stay there.");
+      } else if (correct && isClose(this.pi_t, this.pi_T)) {
+        this._say("right", "Correct decision", "Right! That keeps inflation at the central bank's target.");
+      } else if (correct) {
+        this._say("right", "Correct decision", "Right! That brings inflation back to the central bank's target.");
+      } else {
+        this.mistakes += 1;
+        this._say("mistake", "Decision recorded", "Check whether inflation returns to the target.");
+      }
+
+      this.at_zlb = c.zlb && correct;
+      this.rows[this.rows.length - 1].i = iMP;    // the last row is period t
+      const t_next = t + 1;
+      const hold_i = stop_here || t_next === T_END;   // i of t+1 is decided next, unless the run stops
+      this.rows.push(Simulation._row(t_next, hold_i ? iMP : null, E_next, Y_next, Ye_next, pi_next, this.fx, this.m_index));
+      if (stop_here) {
+        for (let s = t_next + 1; s <= T_END; s++) {
+          this.rows.push(Simulation._row(s, iMP, E_next, Y_next, Ye_next, pi_next, this.fx, this.m_index));
+        }
+        this._finish();
+        return true;
+      }
+      this.Y_t = Y_next; this.Ye_t = Ye_next; this.E_t = E_next; this.pi_t = pi_next; this.i_prev = iMP;
+      this.t = t_next;
+      return false;
+    }
+
+    _finish() {
+      const last = this.rows[this.rows.length - 1];
+      const final_at_mre = isClose(last.pi, this.pi_T) && isClose(last.gap, 0.0);
+      let text;
+      if (final_at_mre) {
+        text = "Simulation complete. The economy is at its medium-run equilibrium.";
+        if (this.tab === TAB_POLICIES) text += `\nOutput in the new medium-run equilibrium: ${last.Y.toFixed(2)} (pre-shock: 100).`;
+      } else if (this.at_zlb) {
+        text = "Simulation complete. The economy did not return to its medium-run equilibrium because, " +
+          "even at zero, the interest rate could not stimulate the economy enough to bring " +
+          "inflation back to the target.";
+      } else {
+        text = "Simulation complete. The economy did not return to its medium-run equilibrium.\n" +
+          "Try again to see whether you can bring inflation back to the target.";
+      }
+      this._say("complete", "Simulation complete", text);
+      this.phase = "done";
+    }
+  }
+
+  return { T_END, PRE, FALL, RISE, SHOCK_MAX, TAB_RATE, TAB_POLICIES, ANSWER_TOL,
+           INPUT_DEFAULTS, I_PRIOR_DEFAULTS, I_PRIOR_FIELD, SHOCK_DEFAULTS, Y0_FIELD, YE0_FIELD,
+           parseNumberStr, validateInputs, Simulation };
+})();
+if (typeof module !== "undefined") module.exports = COM;
+// ===== ENGINE END =====
+
+// ===== Charts: one drawing, three outputs (SVG on screen / SVG + PNG download / vector PDF) =====
+// Mirrors the Python figure: dotted lines with markers before (t <= -1) and after (t >= 0) the shock,
+// a dotted step from t = -1 to t = 0, a solid vertical line at t = 0, dashed grid.
+
+const FIG = (() => {
+  const X_MIN = -2.4, X_MAX = 7.4;   // periods -2 ... 7
+  const PW = 420, PH = 330;           // one panel, in px (= pt in the PDF)
+  const M = { l: 60, r: 14, t: 52, b: 44 };
+  const FONT = "Helvetica, Arial, sans-serif";
+
+  const textWidth = (s, size, bold) => {
+    const w = bold ? HELVB_W : HELV_W;
+    let sum = 0;
+    for (const ch of s) { const c = ch.charCodeAt(0); sum += (c >= 32 && c <= 126) ? w[c - 32] : 556; }
+    return sum * size / 1000;
+  };
+
+  // Python _pad_limits: 15% padding, or +/-20% (+/-1 at zero) when all values are equal
+  function padLimits(vals) {
+    vals = vals.filter(v => v !== null && Number.isFinite(v));
+    if (!vals.length) return [-1, 1];
+    const vmin = Math.min(...vals), vmax = Math.max(...vals);
+    if (Math.abs(vmin - vmax) <= 1e-9) {
+      const pad = vmin === 0 ? 1.0 : Math.abs(vmin) * 0.2;
+      return [vmin - pad, vmax + pad];
+    }
+    const pad = (vmax - vmin) * 0.15;
+    return [vmin - pad, vmax + pad];
+  }
+  function niceTicks(lo, hi, target = 5) {
+    const span = hi - lo, raw = span / target, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => span / s <= target + 0.5) || 10 * mag;
+    const ticks = [];
+    for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9 * step; v += step) ticks.push(Math.abs(v) < step * 1e-9 ? 0 : v);
+    return { ticks, step };
+  }
+  // As many decimals as the step needs (2.5 -> 1, 0.25 -> 2, 5 -> 0), so 12.5 is never shown as 13
+  const fmtTick = (v, step) => {
+    let d = 0;
+    while (d < 4 && Math.abs(Math.round(step * 10 ** d) - step * 10 ** d) > 1e-6 * 10 ** d) d++;
+    return v.toFixed(d).replace(/^-(0(\.0+)?)$/, "$1");
+  };
+
+  const PANELS = {
+    rate:   { title: "MP interest rate", ylabel: "Percent", series: [{ key: "i", role: "rate" }] },
+    ner:    { title: "Nominal exchange rate", ylabel: "Index (pre-shock = 100)", series: [{ key: "E", role: "E" }] },
+    output: { title: "Current output and equilibrium output", ylabel: "Index (pre-shock = 100)",
+              series: [{ key: "Y", role: "Y", label: "Current output (Y)" }, { key: "Ye", role: "Ye", label: "Equilibrium output (Ye)" }] },
+    infl:   { title: "Inflation", ylabel: "Percent", series: [{ key: "pi", role: "pi" }] },
+  };
+
+  // Build the drawing for one panel. rows: engine rows {t, i, E, Y, Ye, gap, pi} (i = null while undecided).
+  function buildPanel(kind, rows, ox = 0, pw = PW, ph = PH) {
+    const P = PANELS[kind], L = [];
+    const x0 = ox + M.l, x1 = ox + pw - M.r, y0 = M.t, y1 = ph - M.b;
+    const series = P.series.map(s => {
+      const v = new Map(); rows.forEach(r => v.set(r.t, r[s.key] === null ? null : r[s.key])); return { ...s, v };
+    });
+    const [lo, hi] = padLimits(series.flatMap(s => [...s.v.values()]));
+    const X = t => x0 + (t - X_MIN) / (X_MAX - X_MIN) * (x1 - x0);
+    const Y = v => y1 - (v - lo) / (hi - lo) * (y1 - y0);
+    const { ticks, step } = niceTicks(lo, hi);
+    // grid + frame
+    for (const v of ticks) L.push({ type: "line", pts: [[x0, Y(v)], [x1, Y(v)]], role: "grid", width: 0.6, dash: [3, 3] });
+    for (let t = -2; t <= 7; t++) L.push({ type: "line", pts: [[X(t), y0], [X(t), y1]], role: "grid", width: 0.6, dash: [3, 3] });
+    L.push({ type: "rect", x: x0, y: y0, w: x1 - x0, h: y1 - y0, role: "frame", width: 0.8 });
+    L.push({ type: "line", pts: [[X(0), y0], [X(0), y1]], role: "ink", width: 1.2 });
+    // series (drawn last to first, so Y lies on top of Ye where they coincide, as in the paper's figure).
+    // Dash patterns as in the paper: TikZ "densely dashed" (3 on, 2 off) for all series except Ye,
+    // which is "loosely dashed" (3 on, 6 off); scaled by 1.25 for the thicker lines used here.
+    const DASH = { dense: [3.75, 2.5], loose: [3.75, 7.5] };
+    const drawOrder = series.slice().reverse();
+    for (const s of drawOrder) {
+      const DOT = { width: 1.6, dash: s.role === "Ye" ? DASH.loose : DASH.dense };
+      const pre = [-2, -1].filter(t => s.v.get(t) != null).map(t => [X(t), Y(s.v.get(t))]);
+      if (pre.length > 1) L.push({ type: "line", pts: pre, role: s.role, ...DOT });
+      const vm1 = s.v.get(-1), v0 = s.v.get(0);
+      if (vm1 != null && s.v.has(0)) {
+        L.push({ type: "line", pts: [[X(-1), Y(vm1)], [X(0), Y(vm1)]], role: s.role, ...DOT });
+        if (v0 != null) L.push({ type: "line", pts: [[X(0), Y(vm1)], [X(0), Y(v0)]], role: s.role, ...DOT });
+      }
+      let run = [];
+      const flush = () => { if (run.length > 1) L.push({ type: "line", pts: run, role: s.role, ...DOT }); run = []; };
+      for (let t = 0; t <= 7; t++) { const v = s.v.get(t); if (v == null) flush(); else run.push([X(t), Y(v)]); }
+      flush();
+    }
+    for (const s of drawOrder) for (const [t, v] of s.v) if (v != null) L.push({ type: "circle", x: X(t), y: Y(v), r: 3.1, role: s.role });
+    // labels
+    L.push({ type: "text", x: ox + pw / 2, y: 20, s: P.title, size: 13.5, anchor: "middle", bold: true, role: "ink" });
+    if (kind === "output") {
+      const items = P.series.map(s => ({ ...s, w: 11 + textWidth(s.label, 11) }));
+      const gapW = 18, total = items.reduce((a, b) => a + b.w, 0) + gapW;
+      let x = ox + pw / 2 - total / 2;
+      for (const it of items) {
+        L.push({ type: "circle", x: x + 4, y: 36, r: 4, role: it.role });
+        L.push({ type: "text", x: x + 11, y: 40, s: it.label, size: 11, anchor: "start", role: "ink" });
+        x += it.w + gapW;
+      }
+    }
+    for (const v of ticks) L.push({ type: "text", x: x0 - 6, y: Y(v) + 3.8, s: fmtTick(v, step), size: 10.5, anchor: "end", role: "muted" });
+    for (let t = -2; t <= 7; t++) L.push({ type: "text", x: X(t), y: y1 + 15, s: String(t), size: 10.5, anchor: "middle", role: "muted" });
+    L.push({ type: "text", x: (x0 + x1) / 2, y: ph - 8, s: "Period", size: 11.5, anchor: "middle", role: "ink" });
+    L.push({ type: "text", x: ox + 16, y: (y0 + y1) / 2, s: P.ylabel, size: 11.5, anchor: "middle", rotate: -90, role: "ink" });
+    return L;
+  }
+
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  function toSVG(L, W, H, colors, opts = {}) {
+    const c = role => colors[role];
+    // CSS variables (on-screen theme colours) must go in style=, plain colours can be attributes
+    const paint = (attr, role) => { const v = c(role); return v.startsWith("var(") ? ` style="${attr}:${v}"` : ` ${attr}="${v}"`; };
+    let out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" ${opts.fluid ? "" : ` width="${W}" height="${H}"`} font-family="${FONT}"${opts.attrs || ""}>`;
+    if (opts.background) out += `<rect x="0" y="0" width="${W}" height="${H}" fill="${opts.background}"/>`;
+    for (const p of L) {
+      if (p.type === "line") {
+        out += `<polyline fill="none"${paint("stroke", p.role)} stroke-width="${p.width}"${p.dash ? ` stroke-dasharray="${p.dash.join(" ")}"` : ""} points="${p.pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ")}"/>`;
+      } else if (p.type === "circle") {
+        out += `<circle cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" r="${p.r}"${paint("fill", p.role)}/>`;
+      } else if (p.type === "rect") {
+        out += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="none"${paint("stroke", p.role)} stroke-width="${p.width}"/>`;
+      } else if (p.type === "text") {
+        const tr = p.rotate ? ` transform="rotate(${p.rotate} ${p.x.toFixed(2)} ${p.y.toFixed(2)})"` : "";
+        out += `<text x="${p.x.toFixed(2)}" y="${p.y.toFixed(2)}" font-size="${p.size}" text-anchor="${p.anchor}"${p.bold ? ' font-weight="bold"' : ""}${paint("fill", p.role)}${tr}>${esc(p.s)}</text>`;
+      }
+    }
+    return out + "</svg>";
+  }
+
+  // Minimal vector PDF writer (one page, lines, circles, text in the standard Helvetica fonts).
+  function toPDF(L, W, H, colors) {
+    const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => (v / 255).toFixed(3)).join(" "); };
+    const f = v => (+v).toFixed(2);
+    const pstr = s => "(" + s.replace(/[^\x20-\x7e]/g, "?").replace(/([\\()])/g, "\\$1") + ")";
+    const cmds = [`1 1 1 rg 0 0 ${W} ${H} re f`];
+    for (const p of L) {
+      const col = rgb(colors[p.role]);
+      if (p.type === "line") {
+        cmds.push(`${col} RG ${f(p.width)} w 0 J ${p.dash ? `[${p.dash.join(" ")}] 0 d` : "[] 0 d"}`);
+        cmds.push(p.pts.map(([x, y], k) => `${f(x)} ${f(H - y)} ${k ? "l" : "m"}`).join(" ") + " S");
+      } else if (p.type === "rect") {
+        cmds.push(`${col} RG ${f(p.width)} w [] 0 d ${f(p.x)} ${f(H - p.y - p.h)} ${f(p.w)} ${f(p.h)} re S`);
+      } else if (p.type === "circle") {
+        const k = 0.5523 * p.r, x = p.x, y = H - p.y, r = p.r;
+        cmds.push(`${col} rg ${f(x + r)} ${f(y)} m ${f(x + r)} ${f(y + k)} ${f(x + k)} ${f(y + r)} ${f(x)} ${f(y + r)} c ` +
+          `${f(x - k)} ${f(y + r)} ${f(x - r)} ${f(y + k)} ${f(x - r)} ${f(y)} c ${f(x - r)} ${f(y - k)} ${f(x - k)} ${f(y - r)} ${f(x)} ${f(y - r)} c ` +
+          `${f(x + k)} ${f(y - r)} ${f(x + r)} ${f(y - k)} ${f(x + r)} ${f(y)} c f`);
+      } else if (p.type === "text") {
+        const w = textWidth(p.s, p.size, p.bold), shift = p.anchor === "middle" ? w / 2 : p.anchor === "end" ? w : 0;
+        const font = p.bold ? "/F2" : "/F1";
+        if (p.rotate) cmds.push(`BT ${font} ${f(p.size)} Tf ${col} rg 0 1 -1 0 ${f(p.x)} ${f(H - p.y - shift)} Tm ${pstr(p.s)} Tj ET`);
+        else cmds.push(`BT ${font} ${f(p.size)} Tf ${col} rg 1 0 0 1 ${f(p.x - shift)} ${f(H - p.y)} Tm ${pstr(p.s)} Tj ET`);
+      }
+    }
+    const stream = cmds.join("\n");
+    const objs = [
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> /Contents 4 0 R >>`,
+      `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+      "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
+      "<< /Producer (Commodity shock simulation) /Title (Commodity shock simulation figure) >>",
+    ];
+    let pdf = "%PDF-1.4\n", offs = [];
+    objs.forEach((o, k) => { offs.push(pdf.length); pdf += `${k + 1} 0 obj\n${o}\nendobj\n`; });
+    const xref = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, "0") + " 00000 n \n").join("");
+    pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info 7 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    return pdf;   // ASCII only: string length == byte length
+  }
+
+  // Figure for download: the panels side by side, light colours.
+  // Downloaded figures use the paper's exact colours (xcolor blue and red)
+  const PRINT = { ink: "#1b1f24", muted: "#4a515a", grid: "#c9ced4", frame: "#8a929b",
+                  rate: "#0000ff", Y: "#0000ff", Ye: "#ff0000", pi: "#0000ff", E: "#0000ff" };
+  function exportFigure(rows, kinds) {
+    const L = kinds.flatMap((k, j) => buildPanel(k, rows, j * PW));
+    return { L, W: kinds.length * PW, H: PH };
+  }
+  const SW = 330, SH = 280;   // on-screen panels: narrower canvas, so text renders larger
+  return { PW, PH, SW, SH, buildPanel, toSVG, toPDF, exportFigure, PRINT, padLimits, niceTicks };
+})();
+
+// ===== Page =====
+(() => {
+  if (typeof document === "undefined") return;
+  const $ = id => document.getElementById(id);
+  const SCREEN = { ink: "var(--chart-ink)", muted: "var(--chart-muted)", grid: "var(--chart-grid)", frame: "var(--chart-frame)",
+                   rate: "var(--c-rate)", Y: "var(--c-Y)", Ye: "var(--c-Ye)", pi: "var(--c-pi)", E: "var(--c-E)" };
+  const KINDS = { 1: ["rate", "output", "infl"], 2: ["rate", "ner", "output", "infl"] };
+  const LABELS = { rate: "MP interest rate", ner: "Nominal exchange rate", output: "Current and equilibrium output", infl: "Inflation" };
+  const FIELDS = [0, 1, 2, 3, 4, 5];
+
+  // Each tab keeps its own scenario, run, and messages, so switching tabs never loses work.
+  const state = {};
+  for (const tab of [1, 2]) {
+    const form = COM.INPUT_DEFAULTS.slice();
+    form[COM.I_PRIOR_FIELD] = COM.I_PRIOR_DEFAULTS[tab];
+    state[tab] = { form, direction: COM.FALL, sim: null, entries: [] };
+  }
+  let tab = 1;
+  const S = () => state[tab];
+
+  const fmt = v => (v === null || v === undefined || !Number.isFinite(v)) ? "" : v.toFixed(2);
+  const escHTML = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+  // ---- Rules and questions (same content as the Python prompts)
+  const NOTE = "<p>Answers are checked to two decimals. If your answer has a repeating decimal, you can enter it rounded to two decimals or as a fraction (e.g., 15.33 or 46/3).</p>";
+  const RULES = {
+    i1: `<p><strong>For this decision, assume that:</strong></p><ul>
+      <li>an increase (decrease) of 1 in i<sub>t</sub> reduces (increases) Y<sub>t+1</sub> by 1 unit;</li>
+      <li>an increase (decrease) of 1 in i<sub>t</sub> appreciates (depreciates) the domestic currency, which increases (reduces) Y<sub>e,t+1</sub> by 0.5 units.</li></ul>` + NOTE,
+    i2: `<p><strong>For this decision, assume that:</strong></p><ul>
+      <li>an increase (decrease) of 1 in i<sub>t</sub> reduces (increases) Y<sub>t+1</sub> by 1 unit;</li>
+      <li>an increase (decrease) of 1 in i<sub>t</sub> appreciates (depreciates) the NER by 0.5% (E<sub>t+1</sub> falls (rises) by 0.5 points), which increases (reduces) Y<sub>e,t+1</sub> by 0.5 units.</li></ul>` + NOTE,
+    fx: `<p><strong>For this decision, assume that:</strong></p><ul>
+      <li>the NER (E) is an index (pre-shock = 100): a depreciation of 1% (a rise of 1 point in E) reduces Y<sub>e</sub> by 1 unit;</li>
+      <li>selling 1 unit of foreign currency ($<sup>f</sup>) in every period from t = 0 on appreciates the NER by 1% at t = 0 (E<sub>0</sub> falls by 1 point), which increases Y<sub>e,0</sub> by 1 unit and, by reducing net exports, reduces Y<sub>0</sub> by 1 unit;</li>
+      <li>the sales are sterilized: the central bank buys domestic bonds for the same amount, so they do not change the interest rate it sets.</li></ul>` + NOTE,
+    m: `<p><strong>For this decision, assume that:</strong></p><ul>
+      <li>the markup (m) is an index (pre-shock = 100): a cut of 1 point, made once at t = 0 and kept from then on, increases Y<sub>e,0</sub> by 1 unit and leaves Y<sub>0</sub> unchanged. The index is relative to the pre-shock markup: a cut of 2 points means a markup 2% lower (e.g., from 20% to 19.6%), not 2 percentage points lower;</li>
+      <li>an increase (decrease) of 1 in i<sub>t</sub> reduces (increases) Y<sub>t+1</sub> by 1 unit and increases (reduces) Y<sub>e,t+1</sub> by 0.5 units.</li></ul>
+      <p><strong>Hint:</strong> in a medium-run equilibrium, Y = Y<sub>e</sub>. Remember that, to close the output gap, the interest rate will also move Y<sub>e</sub>: a rate cut that raises Y also depreciates the currency and lowers Y<sub>e</sub>, by half as much.</p>` + NOTE,
+  };
+  const ASK = {
+    fx: () => "Enter the amount of foreign currency ($<sup>f</sup>) that the central bank sells in every period from t = 0 on so that the fall in the commodity value does not move the NER at t = 0.",
+    m: () => "Enter the cut in the markup index (m), made at t = 0, so that output in the new medium-run equilibrium equals its pre-shock level (100).",
+    i: (t) => `Enter the MP interest rate for t = ${t} so that inflation is at the central bank’s target at t = ${t + 1}.`,
+  };
+  const SUBMIT = { fx: "Submit sales", m: "Submit cut", i: "Submit rate" };
+  const WHAT = { fx: "sales", m: "markup cut", i: "rate" };
+
+  // ---- Scenario form
+  function shockHint(k, direction) {
+    const v = k === COM.Y0_FIELD ? "Y<sub>0</sub>" : "Y<sub>e,0</sub>", pre = k === COM.Y0_FIELD ? "Y" : "Y<sub>e</sub>";
+    const rng = direction === COM.FALL ? `${100 - COM.SHOCK_MAX} ≤ ${v} &lt; 100` : `100 &lt; ${v} ≤ ${100 + COM.SHOCK_MAX}`;
+    return `${rng} · pre-shock ${pre} = 100`;
+  }
+  const currentDirection = () => (tab === 2 ? COM.FALL : (document.querySelector('input[name="dir"]:checked') || {}).value || COM.FALL);
+  function refreshScenarioUI() {
+    const d = currentDirection();
+    $("h4").innerHTML = shockHint(COM.Y0_FIELD, d);
+    $("h5").innerHTML = shockHint(COM.YE0_FIELD, d);
+    $("dir-rises").disabled = tab === 2;
+    $("dir-note").hidden = tab !== 2;
+    $("i-note").hidden = tab !== 2;
+  }
+  function clearErrors() {
+    for (const k of FIELDS) { $("e" + k).hidden = true; $("f" + k).removeAttribute("aria-invalid"); }
+  }
+  function loadForm() {
+    const st = S();
+    FIELDS.forEach(k => { $("f" + k).value = st.form[k]; });
+    $(st.direction === COM.RISE && tab === 1 ? "dir-rises" : "dir-falls").checked = true;
+    clearErrors();
+    refreshScenarioUI();
+  }
+  function saveForm() {
+    const st = S();
+    st.form = FIELDS.map(k => $("f" + k).value);
+    st.direction = currentDirection();
+  }
+  // Switching the direction swaps the default Y_0 and Ye_0, unless the user has typed other values
+  document.querySelectorAll('input[name="dir"]').forEach(r => r.addEventListener("change", () => {
+    const d = currentDirection();
+    [COM.Y0_FIELD, COM.YE0_FIELD].forEach((k, j) => {
+      const el = $("f" + k), defaults = Object.values(COM.SHOCK_DEFAULTS).map(p => p[j]);
+      if (defaults.includes(el.value.trim())) el.value = COM.SHOCK_DEFAULTS[d][j];
+    });
+    clearErrors();
+    refreshScenarioUI();
+  }));
+
+  // ---- Rendering
+  function renderCharts() {
+    const sim = S().sim, kinds = KINDS[tab], box = $("charts");
+    box.className = "charts" + (kinds.length === 4 ? " four" : "");
+    box.innerHTML = kinds.map(kind => {
+      const L = FIG.buildPanel(kind, sim.rows, 0, FIG.SW, FIG.SH);
+      return `<figure>${FIG.toSVG(L, FIG.SW, FIG.SH, SCREEN, { fluid: true, attrs: ` role="img" aria-label="${LABELS[kind]} by period"` })}</figure>`;
+    }).join("");
+  }
+  function columns() {
+    const base = [["t", "Period"], ["i", "MP interest rate (%)"]];
+    const mid = [["Y", "Current output"], ["Ye", "Equilibrium output"], ["gap", "Output gap (Y−Ye)"], ["pi", "Inflation (%)"]];
+    return tab === 2
+      ? [...base, ["E", "NER (index)"], ...mid, ["fx", "Foreign-currency sales"], ["m", "Markup (index)"]]
+      : [...base, ...mid];
+  }
+  function renderTable() {
+    const sim = S().sim, cols = columns();
+    $("thead").innerHTML = "<tr>" + cols.map(([, h]) => `<th scope="col">${h}</th>`).join("") + "</tr>";
+    const asking = ["fx", "m", "i"].includes(sim.phase);
+    $("tbody").innerHTML = sim.rows.map(r => {
+      const now = asking && r.t === sim.t;
+      return `<tr${now ? ' class="now"' : ""}>` + cols.map(([k]) => `<td>${k === "t" ? r.t : fmt(r[k])}</td>`).join("") + "</tr>";
+    }).join("");
+  }
+  function renderDecision() {
+    const sim = S().sim, phase = sim.phase, asking = ["fx", "m", "i"].includes(phase);
+    $("answer-in").disabled = !asking; $("submit").disabled = !asking;
+    $("again").hidden = asking;
+    const st = $("status");
+    st.className = "pill" + (phase === "done" ? " done" : phase === "ended" ? " ended" : "");
+    if (asking) {
+      st.textContent = phase === "fx" ? "t = 0 · step 1: foreign-currency sales"
+        : phase === "m" ? "t = 0 · step 2: markup cut"
+        : `Rate decision for t = ${sim.t} of 0–6`;
+      $("rules").innerHTML = phase === "i" ? RULES["i" + tab] : RULES[phase];
+      $("rules").hidden = false;
+      $("ask").innerHTML = ASK[phase](sim.t);
+      $("submit").textContent = SUBMIT[phase];
+      $("answer-in").setAttribute("aria-label", phase === "fx" ? "Foreign-currency sales" : phase === "m" ? "Cut in the markup index" : "MP interest rate");
+    } else {
+      st.textContent = phase === "done" ? "Simulation complete" : "Simulation ended";
+      $("rules").hidden = true;
+      $("ask").textContent = "Change the scenario or run it again to try another path.";
+      $("submit").textContent = "Submit";
+    }
+  }
+  function renderLog() {
+    $("log").innerHTML = S().entries.slice().reverse().map(e =>
+      `<li class="msg ${e.kind}"><span class="meta">${escHTML(e.label)}</span><strong>${escHTML(e.title)}</strong><span class="text">${escHTML(e.text)}</span></li>`).join("");
+  }
+  function renderAll() { renderCharts(); renderTable(); renderDecision(); renderLog(); }
+
+  function addMessages(msgs, label) {
+    for (const m of msgs) S().entries.push({ ...m, label: m.kind === "complete" || m.kind === "ended" ? "End" : label });
+  }
+
+  // ---- Runs
+  function newRun(t) {
+    const st = state[t];
+    const v = COM.validateInputs(st.form, t, st.direction);
+    if (!v.ok) return v;
+    st.sim = new COM.Simulation(v.values, t);
+    st.entries = [];
+    const prev = tab; tab = t;
+    addMessages(st.sim.messages, "t = 0");
+    tab = prev;
+    return v;
+  }
+  function start() {
+    saveForm();
+    clearErrors();
+    const v = newRun(tab);
+    if (!v.ok) {
+      $("e" + v.field).textContent = v.error; $("e" + v.field).hidden = false;
+      $("f" + v.field).setAttribute("aria-invalid", "true"); $("f" + v.field).focus(); $("f" + v.field).select();
+      return false;
+    }
+    $("answer-in").value = "";
+    renderAll();
+    return true;
+  }
+
+  $("scenario").addEventListener("submit", e => {
+    e.preventDefault();
+    if (start() && !$("answer-in").disabled) $("answer-in").focus();
+  });
+  $("answer").addEventListener("submit", e => {
+    e.preventDefault();
+    const sim = S().sim;
+    if (!sim || !["fx", "m", "i"].includes(sim.phase)) return;
+    const t = sim.t, phase = sim.phase, text = $("answer-in").value;
+    const msgs = sim.submit(text);
+    addMessages(msgs, `t = ${t} · ${WHAT[phase]} · you entered ${text.trim() === "" ? "(nothing)" : text.trim()}`);
+    const advanced = sim.phase !== phase || sim.t !== t;
+    if (advanced) $("answer-in").value = "";
+    renderAll();
+    if (["fx", "m", "i"].includes(sim.phase)) { $("answer-in").select(); $("answer-in").focus(); } else { $("again").focus(); }
+  });
+  $("again").addEventListener("click", () => { if (start() && !$("answer-in").disabled) $("answer-in").focus(); });
+
+  // ---- Tabs (arrow keys move between them, as in standard tab widgets)
+  const tabButtons = [$("tab-1"), $("tab-2")];
+  function selectTab(n, focus) {
+    if (n === tab) return;
+    saveForm();
+    tab = n;
+    tabButtons.forEach((b, j) => { const on = j + 1 === n; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; });
+    $("tabpanel").setAttribute("aria-labelledby", "tab-" + n);
+    $("answer-in").value = "";
+    $("dl-status").textContent = "";
+    loadForm();
+    renderAll();
+    if (focus) tabButtons[n - 1].focus();
+  }
+  tabButtons.forEach((b, j) => {
+    b.addEventListener("click", () => selectTab(j + 1, false));
+    b.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); selectTab(tab === 1 ? 2 : 1, true); }
+      if (e.key === "Home") { e.preventDefault(); selectTab(1, true); }
+      if (e.key === "End") { e.preventDefault(); selectTab(2, true); }
+    });
+  });
+
+  // ---- Downloads: the browser's normal download.
+  function saveFile(filename, blob) {
+    const status = $("dl-status");
+    status.textContent = "";
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    status.textContent = `Downloaded ${filename}.`;
+  }
+  const stamp = () => `commodity-simulation-tab${tab}`;
+  function download(kind) {
+    const sim = S().sim;
+    if (!sim) return;
+    const { L, W, H } = FIG.exportFigure(sim.rows, KINDS[tab]);
+    if (kind === "svg") {
+      const svg = FIG.toSVG(L, W, H, FIG.PRINT, { background: "#ffffff" });
+      return saveFile(stamp() + ".svg", new Blob([svg], { type: "image/svg+xml" }));
+    }
+    if (kind === "pdf") {
+      const pdf = FIG.toPDF(L, W, H, FIG.PRINT);
+      const bytes = new Uint8Array(pdf.length); for (let k = 0; k < pdf.length; k++) bytes[k] = pdf.charCodeAt(k) & 255;
+      return saveFile(stamp() + ".pdf", new Blob([bytes], { type: "application/pdf" }));
+    }
+    if (kind === "png") {
+      const svg = FIG.toSVG(L, W, H, FIG.PRINT, { background: "#ffffff" });
+      const img = new Image(), scale = 2;
+      img.onload = () => {
+        const c = document.createElement("canvas"); c.width = W * scale; c.height = H * scale;
+        const g = c.getContext("2d"); g.scale(scale, scale); g.drawImage(img, 0, 0, W, H);
+        c.toBlob(b => saveFile(stamp() + ".png", b), "image/png");
+      };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      return;
+    }
+    if (kind === "csv") {
+      const num = v => (v === null || v === undefined || !Number.isFinite(v)) ? "" : String(Number(v.toFixed(6)));
+      const cols = columns();
+      const header = cols.map(([, h]) => h.replace("−", "-")).join(",");
+      const lines = [header].concat(sim.rows.map(r => cols.map(([k]) => k === "t" ? r.t : num(r[k])).join(",")));
+      return saveFile(stamp() + ".csv", new Blob([lines.join("\n") + "\n"], { type: "text/csv" }));
+    }
+  }
+  document.querySelectorAll("[data-dl]").forEach(b => b.addEventListener("click", () => download(b.dataset.dl)));
+
+  // Open in a working state: each tab's example scenario is loaded and waiting for its first decision.
+  newRun(2); newRun(1);
+  loadForm();
+  renderAll();
+  try { $("f0").focus({ preventScroll: true }); $("f0").select(); } catch (_) {}
+})();
+</script>
+
+</body>
+</html>
